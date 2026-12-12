@@ -82,7 +82,7 @@ In both models the RAE radar and ZEM vs. APN change neither protection nor false
 ## Quick Start
 
 ```bash
-pip install -e ".[dev,plot,workstation]"
+pip install -r requirements.txt                                   # Or: pip install -e ".[dev,plot,workstation]"
 
 python -m thaad_sim --config configs/engineering.yaml --seed 13   # Single run -> offline 3D HTML replay
 python -m thaad_sim --serve                                       # Live FastAPI GNC Workstation
