@@ -4,103 +4,1282 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>THAAD-Style Terminal Intercept Simulation · GNC Portfolio</title>
-<meta name="description" content="Interactive 3D Guidance, Navigation & Control (GNC) simulation: 6-state KF vs 7-state drag-estimating EKF, Polar RAE radar, PN/APN/ZEM guidance, and 1000-run Monte Carlo analysis.">
+<meta name="description" content="Interactive 3D Guidance, Navigation and Control (GNC) simulation: 6-state KF vs 7-state drag-estimating EKF, Polar RAE radar, PN/APN/ZEM guidance, and a 1,000-seed paired ablation study.">
 <meta name="color-scheme" content="dark">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@500&display=swap" rel="stylesheet">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%230a0b0e'/%3E%3Cpath d='M5 25a15 15 0 0 1 22 0' stroke='%239ba3b3' stroke-width='2' fill='none'/%3E%3Cpath d='M9 25L22 9' stroke='%23f2f4f8' stroke-width='2'/%3E%3Ccircle cx='22' cy='9' r='2.6' fill='%234da8ee'/%3E%3C/svg%3E">
 <style>
-  :root {
-    --bg: #070a0f; --surface: #0f141b; --surface-2: #131a24;
-    --text: #e6ebf0; --muted: #a3adb8; --line: rgba(214, 228, 240, 0.12);
-    --accent: #f2b45c; --safe: #7cc4a4; --threat: #f0705a; --kv: #9ccfe8;
+  /* Self-hosted Geist + Geist Mono (zero third-party font requests) */
+  @font-face {
+    font-family: 'Geist';
+    src: url('assets/fonts/Geist-Variable.woff2') format('woff2');
+    font-weight: 100 900;
+    font-style: normal;
+    font-display: swap;
   }
-  * { box-sizing: border-box; }
-  body { margin: 0; min-height: 100vh; background: radial-gradient(120% 80% at 50% 0%, #0d1622, var(--bg) 60%); color: var(--text); font: 400 15px/1.55 'Geist', system-ui, sans-serif; }
-  main { max-width: 960px; margin: 0 auto; padding: 64px 20px 56px; }
-  .eyebrow { font: 500 12px/1 'Geist Mono', ui-monospace, monospace; color: var(--accent); letter-spacing: 0.06em; text-transform: uppercase; }
-  h1 { font-size: clamp(28px, 5vw, 42px); line-height: 1.08; letter-spacing: -0.03em; margin: 12px 0 14px; font-weight: 600; text-wrap: balance; }
-  p.lead { color: var(--muted); max-width: 68ch; margin: 0 0 28px; text-wrap: pretty; }
-  .pills { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 34px; }
-  .pill { font: 500 12px/1 'Geist Mono', monospace; padding: 6px 10px; border-radius: 6px; background: rgba(214, 228, 240, 0.05); border: 1px solid var(--line); color: var(--muted); }
-  .pill b { color: var(--text); font-weight: 500; }
-  h2.sec { font: 500 12px/1 'Geist Mono', monospace; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; margin: 36px 0 14px; }
-  .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 14px; }
-  a.card { display: flex; flex-direction: column; justify-content: space-between; padding: 20px 22px 18px; border-radius: 14px; background: var(--surface); border: 1px solid var(--line); color: inherit; text-decoration: none; transition: border-color 0.2s, transform 0.2s, background 0.2s; }
-  a.card:hover, a.card:focus-visible { border-color: rgba(242, 180, 92, 0.55); background: var(--surface-2); transform: translateY(-2px); outline: none; }
-  .card-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
-  .badge { font: 500 11px/1 'Geist Mono', monospace; padding: 4px 7px; border-radius: 4px; text-transform: uppercase; letter-spacing: 0.04em; }
-  .badge.ok { color: var(--safe); background: rgba(124, 196, 164, 0.14); }
-  .badge.bad { color: var(--threat); background: rgba(240, 112, 90, 0.14); }
-  .badge.kv { color: var(--kv); background: rgba(156, 207, 232, 0.14); }
-  .badge.acc { color: var(--accent); background: rgba(242, 180, 92, 0.14); }
-  a.card h3 { margin: 0 0 6px; font-size: 17px; font-weight: 600; }
-  a.card p { margin: 0; color: var(--muted); font-size: 13.5px; line-height: 1.5; }
-  a.card span.cta { display: inline-block; margin-top: 16px; color: var(--accent); font-weight: 500; font-size: 13.5px; }
-  footer { margin-top: 48px; color: var(--muted); font-size: 13px; border-top: 1px solid var(--line); padding-top: 18px; line-height: 1.6; }
-  footer a { color: var(--text); }
-  code { font: 500 12.5px 'Geist Mono', ui-monospace, monospace; }
+  @font-face {
+    font-family: 'Geist Mono';
+    src: url('assets/fonts/GeistMono-Variable.woff2') format('woff2');
+    font-weight: 100 900;
+    font-style: normal;
+    font-display: swap;
+  }
+
+  /* Shape rule: 10px containers/plates, 6px interactive buttons/controls.
+     Theme lock: deep graphite dark mode matching the live THAAD Workstation.
+     Accent lock: single aerospace steel-blue (#4da8ee) across the entire site. */
+  :root {
+    --bg: #0a0b0e;
+    --surface: #11141a;
+    --surface-2: #161a23;
+    --ink: #f2f4f8;
+    --ink-2: #9ba3b3;
+    --ink-3: #697182;
+    --line: rgba(255, 255, 255, 0.09);
+    --line-hi: rgba(255, 255, 255, 0.18);
+    --accent: #4da8ee;
+    --accent-hi: #8fd0ff;
+    --accent-ink: #07090d;
+    --accent-soft: rgba(77, 168, 238, 0.12);
+    --accent-ring: rgba(77, 168, 238, 0.36);
+    --bar-muted: #3d4352;
+    --bar-post: #c5ccd9;
+    --r-panel: 10px;
+    --r-ctrl: 6px;
+    --sans: 'Geist', system-ui, -apple-system, sans-serif;
+    --mono: 'Geist Mono', ui-monospace, Menlo, Consolas, monospace;
+    --ease: cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html {
+    background: var(--bg);
+    color: var(--ink);
+    font-family: var(--sans);
+    scroll-behavior: smooth;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  body {
+    background: var(--bg);
+    color: var(--ink);
+    font-size: 16px;
+    line-height: 1.55;
+    overflow-x: hidden;
+  }
+
+  .mono { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+
+  .container {
+    width: 100%;
+    max-width: 1280px;
+    margin: 0 auto;
+    padding: 0 32px;
+  }
+
+  /* ==================== NAVIGATION (SINGLE LINE, 68px) ==================== */
+  .site-header {
+    position: sticky;
+    top: 0;
+    z-index: 20;
+    height: 68px;
+    background: rgba(10, 11, 14, 0.88);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    border-bottom: 1px solid var(--line);
+  }
+  @media (prefers-reduced-transparency: reduce) {
+    .site-header { background: var(--bg); backdrop-filter: none; }
+  }
+
+  .nav-inner {
+    height: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 24px;
+  }
+
+  .brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    color: var(--ink);
+    text-decoration: none;
+    font-weight: 600;
+    font-size: 15px;
+    letter-spacing: -0.01em;
+    white-space: nowrap;
+  }
+  .brand svg { width: 22px; height: 22px; flex-shrink: 0; }
+
+  .nav-links {
+    display: flex;
+    align-items: center;
+    gap: 28px;
+    list-style: none;
+  }
+  .nav-links a {
+    color: var(--ink-2);
+    text-decoration: none;
+    font-size: 14px;
+    font-weight: 500;
+    white-space: nowrap;
+    transition: color 0.2s var(--ease);
+  }
+  .nav-links a:hover, .nav-links a:focus-visible {
+    color: var(--ink);
+    outline: none;
+  }
+
+  .nav-actions {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .menu-toggle {
+    display: none;
+    align-items: center;
+    justify-content: center;
+    width: 40px;
+    height: 40px;
+    background: var(--surface);
+    border: 1px solid var(--line-hi);
+    border-radius: var(--r-ctrl);
+    color: var(--ink);
+    cursor: pointer;
+  }
+
+  .mobile-drawer {
+    display: none;
+    background: var(--surface);
+    border-bottom: 1px solid var(--line-hi);
+    padding: 16px 24px 22px;
+  }
+  .mobile-drawer.open { display: block; }
+  .mobile-drawer a {
+    display: block;
+    padding: 10px 0;
+    color: var(--ink-2);
+    text-decoration: none;
+    font-size: 15px;
+    font-weight: 500;
+    border-bottom: 1px solid var(--line);
+  }
+  .mobile-drawer a:last-child { border-bottom: 0; }
+
+  /* ==================== BUTTONS (HIGH CONTRAST, SINGLE LINE) ==================== */
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    height: 42px;
+    padding: 0 18px;
+    border-radius: var(--r-ctrl);
+    font-family: var(--sans);
+    font-size: 14px;
+    font-weight: 600;
+    text-decoration: none;
+    white-space: nowrap;
+    cursor: pointer;
+    border: 1px solid transparent;
+    transition: background-color 0.2s var(--ease), border-color 0.2s var(--ease), transform 0.15s var(--ease), color 0.2s var(--ease);
+  }
+  .btn:active { transform: scale(0.98); }
+  .btn:focus-visible { outline: 2px solid var(--accent-hi); outline-offset: 2px; }
+
+  .btn-primary {
+    background: var(--accent);
+    color: var(--accent-ink);
+  }
+  .btn-primary:hover { background: #66b7f4; }
+
+  .btn-secondary {
+    background: var(--surface);
+    color: var(--ink);
+    border-color: var(--line-hi);
+  }
+  .btn-secondary:hover {
+    background: var(--surface-2);
+    border-color: rgba(255, 255, 255, 0.3);
+  }
+
+  .btn-sm {
+    height: 36px;
+    padding: 0 14px;
+    font-size: 13.5px;
+  }
+
+  /* ==================== SECTION 1: ASYMMETRIC SPLIT HERO ==================== */
+  .hero {
+    min-height: calc(100dvh - 68px);
+    display: flex;
+    align-items: center;
+    padding: 56px 0 72px;
+    background: radial-gradient(70% 55% at 68% 35%, rgba(77, 168, 238, 0.08), transparent 72%);
+  }
+
+  .hero-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+    gap: 56px;
+    align-items: center;
+  }
+
+  /* Eyebrow 1 of 2 allowed across the 6 sections */
+  .eyebrow {
+    font-family: var(--mono);
+    font-size: 12px;
+    font-weight: 500;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--accent-hi);
+    margin-bottom: 18px;
+  }
+
+  .hero h1 {
+    font-size: clamp(34px, 3.45vw, 47px);
+    font-weight: 700;
+    line-height: 1.06;
+    letter-spacing: -0.036em;
+    color: var(--ink);
+    margin-bottom: 20px;
+    text-wrap: balance;
+  }
+
+  .hero-sub {
+    font-size: 18px;
+    line-height: 1.55;
+    color: var(--ink-2);
+    max-width: 44ch;
+    margin-bottom: 30px;
+  }
+
+  .hero-ctas {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    align-items: center;
+  }
+
+  .hero-plate {
+    border-radius: var(--r-panel);
+    border: 1px solid var(--line-hi);
+    background: #0b0c0e;
+    overflow: hidden;
+    box-shadow: 0 28px 80px rgba(0, 0, 0, 0.72);
+  }
+  .hero-plate img {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+
+  /* ==================== SHARED SECTION SPACING ==================== */
+  section.band {
+    padding: 104px 0;
+    border-top: 1px solid var(--line);
+  }
+
+  .sec-head {
+    max-width: 680px;
+    margin-bottom: 48px;
+  }
+
+  .sec-head h2 {
+    font-size: clamp(28px, 3.2vw, 42px);
+    font-weight: 700;
+    line-height: 1.09;
+    letter-spacing: -0.032em;
+    color: var(--ink);
+    margin-bottom: 14px;
+    text-wrap: balance;
+  }
+
+  .sec-head p {
+    font-size: 17px;
+    line-height: 1.55;
+    color: var(--ink-2);
+    max-width: 58ch;
+  }
+
+  /* ==================== SECTION 2: ASYMMETRICAL REPLAY BENTO ==================== */
+  /* Exact 4 items -> 4 cells (featured 2-col hero + 3 supporting cells) */
+  .bento-4 {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 18px;
+  }
+
+  .bento-card {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    text-decoration: none;
+    color: inherit;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--r-panel);
+    padding: 26px 28px;
+    transition: border-color 0.25s var(--ease), background-color 0.25s var(--ease), transform 0.25s var(--ease);
+  }
+  .bento-card:hover, .bento-card:focus-visible {
+    border-color: var(--accent-ring);
+    background: var(--surface-2);
+    transform: translateY(-2px);
+    outline: none;
+  }
+
+  .bento-card.featured {
+    grid-column: span 3;
+    display: grid;
+    grid-template-columns: minmax(0, 1.05fr) minmax(0, 1.15fr);
+    gap: 32px;
+    align-items: center;
+    padding: 32px;
+    background: linear-gradient(135deg, rgba(77, 168, 238, 0.08) 0%, var(--surface) 58%);
+    border-color: var(--accent-ring);
+  }
+
+  .bento-thumb {
+    border-radius: var(--r-ctrl);
+    border: 1px solid var(--line-hi);
+    overflow: hidden;
+    background: #0b0c0e;
+    aspect-ratio: 16 / 10;
+  }
+  .bento-thumb img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: 54% 68%;
+    transform: scale(1.32);
+  }
+
+  .bento-meta {
+    font-family: var(--mono);
+    font-size: 12.5px;
+    color: var(--ink-3);
+    margin-bottom: 12px;
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  .bento-meta strong {
+    color: var(--accent-hi);
+    font-weight: 600;
+  }
+
+  .bento-card h3 {
+    font-size: 21px;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    color: var(--ink);
+    margin-bottom: 10px;
+  }
+  .bento-card.featured h3 {
+    font-size: 28px;
+    letter-spacing: -0.026em;
+  }
+
+  .bento-card p {
+    font-size: 15px;
+    line-height: 1.52;
+    color: var(--ink-2);
+  }
+
+  .bento-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin-top: 22px;
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--accent-hi);
+  }
+
+  .bento-footnote {
+    margin-top: 22px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    font-size: 14px;
+    color: var(--ink-3);
+  }
+  .bento-footnote a {
+    color: var(--ink);
+    text-decoration: underline;
+    text-underline-offset: 4px;
+  }
+  .bento-footnote kbd {
+    font-family: var(--mono);
+    font-size: 12px;
+    padding: 2px 6px;
+    border-radius: 4px;
+    border: 1px solid var(--line-hi);
+    background: var(--surface);
+    color: var(--ink);
+  }
+
+  /* ==================== SECTION 3: INTERACTIVE PAIRED ABLATION ==================== */
+  .ablation-bar-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 24px;
+    margin-bottom: 36px;
+  }
+  .ablation-bar-head .sec-head { margin-bottom: 0; }
+
+  .atm-switch {
+    display: inline-flex;
+    background: var(--surface);
+    border: 1px solid var(--line-hi);
+    border-radius: var(--r-ctrl);
+    padding: 4px;
+    gap: 4px;
+  }
+  .atm-btn {
+    height: 36px;
+    padding: 0 16px;
+    border: 0;
+    border-radius: 4px;
+    background: transparent;
+    color: var(--ink-2);
+    font-family: var(--sans);
+    font-size: 13.5px;
+    font-weight: 500;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: background-color 0.2s var(--ease), color 0.2s var(--ease);
+  }
+  .atm-btn[aria-pressed="true"] {
+    background: var(--accent);
+    color: var(--accent-ink);
+    font-weight: 600;
+  }
+  .atm-btn:focus-visible { outline: 2px solid var(--accent-hi); outline-offset: 2px; }
+
+  .ablation-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr);
+    gap: 40px;
+    align-items: start;
+  }
+
+  .ab-chart {
+    border-top: 1px solid var(--line-hi);
+    border-bottom: 1px solid var(--line);
+    padding: 16px 0 10px;
+  }
+
+  .ab-cols {
+    display: grid;
+    grid-template-columns: 230px 1fr 94px;
+    gap: 16px;
+    font-family: var(--mono);
+    font-size: 11.5px;
+    color: var(--ink-3);
+    padding-bottom: 12px;
+    border-bottom: 1px solid var(--line);
+    margin-bottom: 6px;
+  }
+
+  .ab-row {
+    display: grid;
+    grid-template-columns: 230px 1fr 94px;
+    gap: 16px;
+    align-items: center;
+    height: 44px;
+    padding: 0 10px;
+    margin: 0 -10px;
+    border-radius: var(--r-ctrl);
+  }
+  .ab-row.c5 {
+    background: var(--accent-soft);
+    border: 1px solid var(--accent-ring);
+    height: 52px;
+    margin-top: 4px;
+    margin-bottom: 4px;
+  }
+
+  .ab-name {
+    font-size: 14px;
+    color: var(--ink-2);
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .ab-code {
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--ink-3);
+    width: 22px;
+    flex-shrink: 0;
+  }
+  .ab-row.c5 .ab-name { color: var(--ink); font-weight: 600; }
+  .ab-row.c5 .ab-code { color: var(--accent-hi); }
+  .ab-row.post .ab-name { color: var(--ink); }
+
+  /* Direct Tufte horizontal bars on crisp axis (no filled background tracks) */
+  .ab-axis {
+    display: flex;
+    align-items: center;
+    border-left: 1px solid var(--line-hi);
+    height: 100%;
+  }
+  .ab-bar {
+    height: 18px;
+    background: var(--bar-muted);
+    border-radius: 0 3px 3px 0;
+    transform-origin: left center;
+    transition: width 0.45s var(--ease);
+  }
+  .ab-row.c5 .ab-bar {
+    height: 22px;
+    background: var(--accent);
+  }
+  .ab-row.post .ab-bar { background: var(--bar-post); }
+
+  .ab-pct {
+    margin-left: 10px;
+    font-family: var(--mono);
+    font-size: 13.5px;
+    color: var(--ink-2);
+    white-space: nowrap;
+  }
+  .ab-row.c5 .ab-pct { color: var(--ink); font-weight: 600; }
+  .ab-row.post .ab-pct { color: var(--ink); }
+
+  .ab-dv {
+    text-align: right;
+    font-family: var(--mono);
+    font-size: 13.5px;
+    color: var(--ink-2);
+    white-space: nowrap;
+  }
+  .ab-row.c5 .ab-dv { color: var(--accent-hi); font-weight: 600; }
+  .ab-row.post .ab-dv { color: var(--ink); }
+
+  .ab-aside {
+    display: flex;
+    flex-direction: column;
+    gap: 28px;
+    padding-top: 8px;
+  }
+
+  .ab-stat-block {
+    padding-left: 20px;
+    border-left: 3px solid var(--accent);
+  }
+  .ab-stat-num {
+    font-family: var(--mono);
+    font-size: 42px;
+    font-weight: 700;
+    letter-spacing: -0.04em;
+    line-height: 1.05;
+    color: var(--ink);
+    margin-bottom: 6px;
+  }
+  .ab-stat-label {
+    font-size: 15px;
+    color: var(--ink-2);
+    line-height: 1.5;
+  }
+  .ab-stat-label strong { color: var(--ink); font-weight: 600; }
+
+  .ab-explain {
+    padding-top: 22px;
+    border-top: 1px solid var(--line);
+    font-size: 15.5px;
+    line-height: 1.6;
+    color: var(--ink-2);
+  }
+  .ab-explain strong { color: var(--ink); font-weight: 600; }
+
+  /* ==================== SECTION 4: CLOSED-LOOP UNBOXED INDEX ==================== */
+  .loop-intro {
+    max-width: 68ch;
+    padding-left: 22px;
+    border-left: 3px solid var(--accent);
+    margin-bottom: 48px;
+    font-size: 17px;
+    line-height: 1.58;
+    color: var(--ink);
+  }
+  .loop-intro span { color: var(--ink-2); }
+
+  .loop-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    column-gap: 44px;
+    row-gap: 42px;
+  }
+
+  .loop-step {
+    padding-top: 18px;
+    border-top: 1px solid var(--line);
+  }
+  .loop-step-head {
+    display: flex;
+    align-items: baseline;
+    gap: 12px;
+    margin-bottom: 10px;
+  }
+  .loop-num {
+    font-family: var(--mono);
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--accent-hi);
+  }
+  .loop-step h3 {
+    font-size: 19px;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    color: var(--ink);
+  }
+  .loop-step p {
+    font-size: 15px;
+    line-height: 1.55;
+    color: var(--ink-2);
+  }
+
+  /* ==================== SECTION 5: TELEMETRY PLATE + 3 PROOF COLUMNS ==================== */
+  .analysis-plate {
+    border-radius: var(--r-panel);
+    border: 1px solid var(--line-hi);
+    background: #0b0c0e;
+    overflow: hidden;
+    margin-bottom: 40px;
+    box-shadow: 0 24px 70px rgba(0, 0, 0, 0.6);
+  }
+  .analysis-plate img {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+
+  .proof-strip {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    border-top: 1px solid var(--line-hi);
+    padding-top: 28px;
+  }
+  .proof-col { padding-right: 32px; }
+  .proof-col + .proof-col {
+    padding-left: 32px;
+    border-left: 1px solid var(--line);
+  }
+  .proof-col:last-child { padding-right: 0; }
+  .proof-val {
+    font-family: var(--mono);
+    font-size: 28px;
+    font-weight: 700;
+    letter-spacing: -0.03em;
+    color: var(--ink);
+    margin-bottom: 6px;
+  }
+  .proof-col:first-child .proof-val { color: var(--accent-hi); }
+  .proof-title {
+    font-size: 15.5px;
+    font-weight: 600;
+    color: var(--ink);
+    margin-bottom: 6px;
+  }
+  .proof-col p {
+    font-size: 14.5px;
+    line-height: 1.55;
+    color: var(--ink-2);
+  }
+
+  /* ==================== SECTION 6: PAPER, RESOURCES & FOOTER ==================== */
+  .resource-split {
+    display: grid;
+    grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+    gap: 56px;
+    align-items: start;
+  }
+
+  .dir-list {
+    border-top: 1px solid var(--line-hi);
+    border-bottom: 1px solid var(--line);
+  }
+  .dir-row {
+    display: grid;
+    grid-template-columns: 160px 1fr 24px;
+    align-items: center;
+    gap: 16px;
+    padding: 20px 0;
+    text-decoration: none;
+    color: inherit;
+    transition: color 0.2s var(--ease);
+  }
+  .dir-row + .dir-row { border-top: 1px solid var(--line); }
+  .dir-row:hover .dir-k, .dir-row:focus-visible .dir-k { color: var(--accent-hi); }
+  .dir-row:focus-visible { outline: 2px solid var(--accent-hi); outline-offset: 4px; }
+  .dir-k {
+    font-size: 16px;
+    font-weight: 600;
+    color: var(--ink);
+    transition: color 0.2s var(--ease);
+  }
+  .dir-d {
+    font-size: 14.5px;
+    color: var(--ink-2);
+  }
+  .dir-arr {
+    text-align: right;
+    color: var(--accent-hi);
+    font-size: 18px;
+  }
+
+  .run-box {
+    background: var(--surface);
+    border: 1px solid var(--line-hi);
+    border-radius: var(--r-panel);
+    padding: 24px 26px;
+  }
+  .run-box h3 {
+    font-size: 17px;
+    font-weight: 600;
+    margin-bottom: 8px;
+  }
+  .run-box p {
+    font-size: 14.5px;
+    color: var(--ink-2);
+    margin-bottom: 16px;
+    line-height: 1.5;
+  }
+  .cmd-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    background: var(--bg);
+    border: 1px solid var(--line);
+    border-radius: var(--r-ctrl);
+    padding: 12px 14px;
+  }
+  .cmd-row code {
+    font-family: var(--mono);
+    font-size: 13px;
+    color: var(--ink);
+    overflow-x: auto;
+    white-space: nowrap;
+  }
+
+  .site-footer {
+    border-top: 1px solid var(--line);
+    padding: 36px 0 48px;
+    font-size: 13.5px;
+    color: var(--ink-3);
+  }
+  .footer-inner {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+  }
+  .footer-inner a {
+    color: var(--ink-2);
+    text-decoration: none;
+  }
+  .footer-inner a:hover { color: var(--ink); }
+
+  /* ==================== REVEAL MOTION (MOTIVATED, REDUCED-MOTION SAFE) ==================== */
+  .reveal {
+    opacity: 0;
+    transform: translateY(18px);
+    transition: opacity 0.65s var(--ease), transform 0.65s var(--ease);
+  }
+  .reveal.is-visible {
+    opacity: 1;
+    transform: translateY(0);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+    .reveal { opacity: 1; transform: none; transition: none; }
+    .ab-bar, .btn, .bento-card { transition: none; }
+  }
+
+  /* ==================== EXPLICIT MOBILE COLLAPSE (< 960px & < 768px) ==================== */
+  @media (max-width: 960px) {
+    .hero-grid { grid-template-columns: 1fr; gap: 36px; }
+    .bento-4 { grid-template-columns: 1fr; }
+    .bento-card.featured { grid-column: span 1; grid-template-columns: 1fr; }
+    .ablation-layout { grid-template-columns: 1fr; }
+    .loop-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .proof-strip { grid-template-columns: 1fr; gap: 28px; }
+    .proof-col, .proof-col + .proof-col { padding: 0; border-left: 0; }
+    .proof-col + .proof-col { padding-top: 24px; border-top: 1px solid var(--line); }
+    .resource-split { grid-template-columns: 1fr; gap: 36px; }
+  }
+
+  @media (max-width: 768px) {
+    .container { padding: 0 20px; }
+    .nav-links, .nav-desktop-cta { display: none; }
+    .menu-toggle { display: inline-flex; }
+    .hero { min-height: auto; padding: 40px 0 56px; }
+    section.band { padding: 72px 0; }
+    .loop-grid { grid-template-columns: 1fr; gap: 28px; }
+    .atm-switch { display: grid; grid-template-columns: 1fr 1fr; width: 100%; }
+    .atm-btn { padding: 0 8px; font-size: 12px; }
+    .ab-cols, .ab-row { grid-template-columns: 138px 1fr 68px; gap: 8px; }
+    .ab-row { margin: 0; padding: 0 6px; }
+    .ab-name { font-size: 12.5px; }
+    .ab-pct, .ab-dv { font-size: 12px; }
+    .cmd-row { flex-direction: column; align-items: stretch; }
+    .cmd-row code { font-size: 12px; white-space: normal; word-break: break-all; }
+    .dir-row { grid-template-columns: 1fr 24px; }
+    .dir-k { grid-column: 1; }
+    .dir-d { grid-column: 1; }
+    .dir-arr { grid-column: 2; grid-row: 1 / span 2; }
+  }
 </style>
 </head>
 <body>
-<main>
-  <div class="eyebrow">THAAD · Terminal Ballistic Defense GNC Simulation</div>
-  <h1>Hitting a bullet with a bullet, in your browser</h1>
-  <p class="lead">An end-to-end study of Guidance, Navigation &amp; Control (GNC) for exo-/endo-atmospheric hit-to-kill interception: comparing a 6-state linear Kalman filter against a 7-state drag-estimating EKF, isotropic Cartesian vs. Polar Range–Azimuth–Elevation (RAE) radar, and Classical PN vs. Augmented PN &amp; Optimal ZEM guidance. Press <code>S</code> inside any replay to launch the <b>Live In-Browser Sim Lab</b>.</p>
 
-  <div class="pills">
-    <span class="pill"><b>RK4</b>Burnout step-splitting (O(Δt⁴))</span>
-    <span class="pill"><b>7-State EKF</b>Real-time drag k_T estimation</span>
-    <span class="pill"><b>RAE Radar</b>Oriented 3D covariance ellipsoids</span>
-    <span class="pill"><b>Guidance</b>PN · Augmented PN · Optimal ZEM</span>
-    <span class="pill"><b>Live Lab</b>Client-side JS sim engine (~3 ms)</span>
+<!-- ==================== SINGLE-LINE NAVIGATION ==================== -->
+<header class="site-header">
+  <div class="container nav-inner">
+    <a class="brand" href="#top">
+      <svg viewBox="0 0 32 32" aria-hidden="true">
+        <path d="M5 25a15 15 0 0 1 22 0" stroke="#9ba3b3" stroke-width="2" fill="none"/>
+        <path d="M9 25L22 9" stroke="#f2f4f8" stroke-width="2"/>
+        <circle cx="22" cy="9" r="2.6" fill="#4da8ee"/>
+      </svg>
+      <span>THAAD GNC</span>
+    </a>
+
+    <ul class="nav-links" aria-label="Primary">
+      <li><a href="#replays">3D Replays</a></li>
+      <li><a href="#ablation">Ablation Study</a></li>
+      <li><a href="#how-it-works">How It Works</a></li>
+      <li><a href="#verification">Verification</a></li>
+      <li><a href="#paper">Paper</a></li>
+    </ul>
+
+    <div class="nav-actions">
+      <a class="btn btn-primary btn-sm nav-desktop-cta" href="replay_advanced.html">Open 3D Replay</a>
+      <button type="button" class="menu-toggle" id="menu-toggle" aria-expanded="false" aria-controls="mobile-drawer" aria-label="Toggle navigation">
+        <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true">
+          <path d="M2.5 5h13M2.5 9h13M2.5 13h13" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+        </svg>
+      </button>
+    </div>
   </div>
+  <nav class="mobile-drawer" id="mobile-drawer" aria-label="Mobile navigation">
+    <a href="#replays">3D Replays</a>
+    <a href="#ablation">Ablation Study</a>
+    <a href="#how-it-works">How It Works</a>
+    <a href="#verification">Verification</a>
+    <a href="#paper">Paper &amp; Code</a>
+    <a href="replay_advanced.html" style="color: var(--accent-hi); font-weight: 600;">Open 3D Replay</a>
+  </nav>
+</header>
 
-  <h2 class="sec">Interactive 3D Engagements &amp; Live GNC Workbench</h2>
-  <div class="cards">
-    <a class="card" href="replay.html">
+<main id="top">
+  <!-- ==================== SECTION 1: ASYMMETRIC SPLIT HERO ==================== -->
+  <section class="hero">
+    <div class="container hero-grid">
       <div>
-        <div class="card-top"><span class="badge ok">KILL · 1.79 m miss</span><code>seed 913 · engineering</code></div>
-        <h3>Baseline Direct Kinetic Hit</h3>
-        <p>Engineering mode (6-state KF, vacuum PIP, classical PN): the kill vehicle intercepts the descending threat at 37.9 km altitude. Inspect 3D GNC vectors, seeker PiP camera, and synchronized figures.</p>
+        <div class="eyebrow">Terminal Intercept Simulation</div>
+        <h1>Hitting a bullet with a bullet,<br>in your browser.</h1>
+        <p class="hero-sub">An open-source terminal defense simulator, interactive 3D replay lab, and 1,000-seed guidance ablation study.</p>
+        <div class="hero-ctas">
+          <a class="btn btn-primary" href="replay_advanced.html">Open 3D Replay</a>
+          <a class="btn btn-secondary" href="paper.pdf">Read the Paper</a>
+        </div>
       </div>
-      <span class="cta">Open 3D replay →</span>
-    </a>
 
-    <a class="card" href="replay_miss.html">
-      <div>
-        <div class="card-top"><span class="badge bad">MISS · 16.7 m CPA</span><code>seed 13 · engineering</code></div>
-        <h3>Divert Exhaustion &amp; Close Miss</h3>
-        <p>In baseline mode, unmodeled drag and continuous +1g bias exhaust the kill vehicle's entire 435 m/s divert budget before endgame, missing by 16.7 m at CPA before ground impact.</p>
+      <div class="hero-plate">
+        <img src="assets/workstation_engagement.png" alt="Live 3D terminal intercept workstation showing Seed 13 hit-to-kill at 1.96 m closest approach with optical seeker inset and live telemetry">
       </div>
-      <span class="cta">Inspect the CPA failure →</span>
-    </a>
+    </div>
+  </section>
 
-    <a class="card" href="replay_advanced.html">
-      <div>
-        <div class="card-top"><span class="badge kv">RESCUED · 1.96 m hit</span><code>seed 13 · advanced GNC</code></div>
-        <h3>7-State EKF + RAE Radar + APN Rescue</h3>
-        <p>The exact same Seed 13 threat &amp; 435 m/s interceptor, upgraded with the 7-state drag-estimating EKF, drag-integrated PIP, polar RAE radar, and Augmented PN: intercepts using only 137 m/s of divert Δv.</p>
+  <!-- ==================== SECTION 2: ASYMMETRICAL REPLAY BENTO ==================== -->
+  <section class="band" id="replays">
+    <div class="container">
+      <div class="sec-head reveal">
+        <h2>Explore live 3D engagements.</h2>
+        <p>Every scenario runs in your browser with zero installation. Inspect 3D trajectories, optical seeker tracking, and synchronized filter plots.</p>
       </div>
-      <span class="cta">Compare the EKF+APN rescue →</span>
-    </a>
 
-    <a class="card" href="dashboard.html">
-      <div>
-        <div class="card-top"><span class="badge acc">1000 Seeded Runs</span><code>Monte Carlo + χ²</code></div>
-        <h3>Batch Statistics &amp; Verification Dashboard</h3>
-        <p>Outcome rates with 95 % Wilson confidence intervals, engagement histograms, χ² NEES/NIS filter consistency verification, and RK4 4th-order integrator convergence tables.</p>
+      <div class="bento-4">
+        <a class="bento-card featured reveal" href="replay_advanced.html">
+          <div>
+            <div class="bento-meta">
+              <strong>DIRECT HIT · 1.96 m CPA</strong>
+              <span>seed 13 · advanced stack</span>
+            </div>
+            <h3>Seed 13: EKF7 + Polar Radar + APN Rescue</h3>
+            <p>The upgraded stack flies the exact same Seed 13 threat and 435 m/s steering fuel tank, intercepting at 46.9 km altitude while spending only 137 m/s of divert fuel.</p>
+            <span class="bento-link">Inspect the rescue replay ↗</span>
+          </div>
+          <div class="bento-thumb">
+            <img src="assets/workstation_engagement.png" alt="Seed 13 EKF7 and Augmented PN intercept trajectory">
+          </div>
+        </a>
+
+        <a class="bento-card reveal" href="replay_miss.html">
+          <div>
+            <div class="bento-meta">
+              <span>MISS · 16.7 m CPA</span>
+              <span>seed 13 · baseline</span>
+            </div>
+            <h3>Baseline Divert Exhaustion</h3>
+            <p>Classical PN burns through the entire 435 m/s steering fuel tank before endgame, leaving the kill vehicle coasting blind past the threat.</p>
+          </div>
+          <span class="bento-link">Inspect the failure ↗</span>
+        </a>
+
+        <a class="bento-card reveal" href="replay.html">
+          <div>
+            <div class="bento-meta">
+              <span>DIRECT HIT · 1.79 m CPA</span>
+              <span>seed 913 · baseline</span>
+            </div>
+            <h3>High-Altitude Baseline Hit</h3>
+            <p>6-state linear Kalman filter and classical PN intercepting at 37.9 km altitude with 3D covariance ellipsoids and seeker view.</p>
+          </div>
+          <span class="bento-link">Inspect seed 913 ↗</span>
+        </a>
+
+        <a class="bento-card reveal" href="dashboard.html">
+          <div>
+            <div class="bento-meta">
+              <strong>1,000 SEEDED RUNS</strong>
+              <span>Monte Carlo + χ²</span>
+            </div>
+            <h3>Batch Statistics Dashboard</h3>
+            <p>Outcome rates with 95% Wilson confidence intervals, closest-approach histograms, and filter consistency diagnostics.</p>
+          </div>
+          <span class="bento-link">Open batch dashboard ↗</span>
+        </a>
       </div>
-      <span class="cta">Open the dashboard →</span>
-    </a>
-  </div>
 
-  <footer>
-    Built by GitHub Actions from the repository's main branch. Run locally with
-    <code>python -m thaad_sim --config configs/advanced.yaml --seed 13</code> or press <code>S</code> inside any 3D replay to run custom seeds and GNC configurations in the browser.
-    Parameters are illustrative educational models, not real-world weapon data.
-    <a href="https://github.com/YehiaGewily/THAAD-Simulation">Source on GitHub</a>
-  </footer>
+      <div class="bento-footnote reveal">
+        <span>Tip: press <kbd>S</kbd> inside any 3D replay to launch the in-browser Sim Lab and run custom seeds.</span>
+        <a href="replay_demo.html">Also available: Seed 42 Max-Performance Demo ↗</a>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== SECTION 3: INTERACTIVE PAIRED ABLATION ==================== -->
+  <section class="band" id="ablation">
+    <div class="container">
+      <div class="ablation-bar-head reveal">
+        <div class="sec-head">
+          <!-- Eyebrow 2 of 2 allowed across the 6 sections -->
+          <div class="eyebrow">Paired Ablation · 1,000 Matched Seeds</div>
+          <h2>What a bundled upgrade hides.</h2>
+          <p>Upgrading radar, filter, launch gate, and guidance together jumped protection from 56.8% to 100%. Stepping one block at a time exposed the real driver.</p>
+        </div>
+
+        <div class="atm-switch" role="group" aria-label="Atmosphere model">
+          <button type="button" class="atm-btn" data-atm="const" aria-pressed="true">Constant-Density Drag</button>
+          <button type="button" class="atm-btn" data-atm="exp" aria-pressed="false">Exponential Air (H = 7 km)</button>
+        </div>
+      </div>
+
+      <div class="ablation-layout reveal">
+        <div class="ab-chart">
+          <div class="ab-cols">
+            <div>Configuration</div>
+            <div id="ab-col-prot">Threats stopped (of 845)</div>
+            <div style="text-align:right;" id="ab-col-right">Median fuel</div>
+          </div>
+          <div id="ab-rows"></div>
+        </div>
+
+        <aside class="ab-aside">
+          <div class="ab-stat-block">
+            <div class="ab-stat-num" id="ab-kpi-num">56.8% → 100%</div>
+            <p class="ab-stat-label" id="ab-kpi-label">Removing the coast <strong>+g gravity bias</strong> alone rescued all 365 baseline misses and cut median fuel from 435 to 271 m/s.</p>
+          </div>
+
+          <div class="ab-explain" id="ab-explain">
+            <strong>Why it happened:</strong> In the baseline preset, classical PN kept commanding upward <strong>+g</strong> after booster burnout even though gravity cancels between two free-falling bodies. The kill vehicle wasted its steering fuel fighting itself. Tested individually at the 435 m/s budget, the polar radar, 7-state EKF, and drag launch gate added at most <strong>1.2 percentage points</strong>.
+          </div>
+        </aside>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== SECTION 4: CLOSED-LOOP ARCHITECTURE ==================== -->
+  <section class="band" id="how-it-works">
+    <div class="container">
+      <div class="sec-head reveal">
+        <h2>How the six-stage loop works.</h2>
+        <p>Every engagement runs a deterministic closed feedback loop over flat-Earth ENU coordinates, uniquely reproducible from one config and seed.</p>
+      </div>
+
+      <div class="loop-intro reveal">
+        <strong>No explosive warhead:</strong> <span>A hit-to-kill vehicle destroys an incoming threat by colliding directly with it, steering with a fixed tank of lateral thruster fuel called the divert budget.</span>
+      </div>
+
+      <div class="loop-grid reveal">
+        <div class="loop-step">
+          <div class="loop-step-head"><span class="loop-num">01</span><h3>Radar Detection</h3></div>
+          <p>Tracks the descending ballistic threat with noisy Cartesian or polar Range, Azimuth, Elevation, and Doppler range-rate returns.</p>
+        </div>
+
+        <div class="loop-step">
+          <div class="loop-step-head"><span class="loop-num">02</span><h3>Kalman Filter</h3></div>
+          <p>Filters sensor noise via a 6-state linear Kalman filter or a 7-state Extended Kalman Filter that estimates target drag in flight.</p>
+        </div>
+
+        <div class="loop-step">
+          <div class="loop-step-head"><span class="loop-num">03</span><h3>Fire Control Gate</h3></div>
+          <p>Predicts ground impact using vacuum or RK4 drag integration and launches only if the threat lands inside the 30 km defended zone.</p>
+        </div>
+
+        <div class="loop-step">
+          <div class="loop-step-head"><span class="loop-num">04</span><h3>Guidance Law</h3></div>
+          <p>Commands sideways acceleration via Classical PN, Augmented PN, or Optimal Zero-Effort Miss under actuator lag and lateral g-limits.</p>
+        </div>
+
+        <div class="loop-step">
+          <div class="loop-step-head"><span class="loop-num">05</span><h3>Two-Stage Physics</h3></div>
+          <p>Booster burns with rocket mass depletion, separates cleanly at burnout via exact RK4 sub-step splitting, and releases the kill vehicle.</p>
+        </div>
+
+        <div class="loop-step">
+          <div class="loop-step-head"><span class="loop-num">06</span><h3>Closest Approach</h3></div>
+          <p>Continuous chord closest-point-of-approach checks whether the kill vehicle passes within the 10 m kill radius before fuel runs out.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== SECTION 5: TELEMETRY & VERIFICATION ==================== -->
+  <section class="band" id="verification">
+    <div class="container">
+      <div class="sec-head reveal">
+        <h2>Verified before any trade study ran.</h2>
+        <p>The local FastAPI workstation exposes 14 synchronized GNC and filter diagnostics directly from the Python physics engine.</p>
+      </div>
+
+      <div class="analysis-plate reveal">
+        <img src="assets/workstation_analysis.png" alt="Live THAAD GNC workstation analysis tab displaying 14 synchronized telemetry plots including Zero-Effort Miss, divert fuel usage, and Kalman filter error bounds">
+      </div>
+
+      <div class="proof-strip reveal">
+        <div class="proof-col">
+          <div class="proof-val">Order 4.01</div>
+          <div class="proof-title">RK4 integrator convergence</div>
+          <p>Step-halving confirms 4th-order accuracy across booster burnout, matching closed-form analytical trajectories to 6×10⁻¹¹ meters.</p>
+        </div>
+
+        <div class="proof-col">
+          <div class="proof-val">95% χ²</div>
+          <div class="proof-title">Statistical filter consistency</div>
+          <p>Normalized Estimation Error Squared (NEES) and innovation (NIS) tests verify that filter uncertainty bounds match actual flight error.</p>
+        </div>
+
+        <div class="proof-col">
+          <div class="proof-val">60,000 runs</div>
+          <div class="proof-title">Radar noise sensitivity sweep</div>
+          <p>Paired sweeps across 0.25× to 4× sensor noise show radar error becomes the primary divert budget driver once the coast bias is removed.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== SECTION 6: PAPER, CODE & LOCAL RUN ==================== -->
+  <section class="band" id="paper">
+    <div class="container">
+      <div class="sec-head reveal">
+        <h2>Paper, code, and datasets.</h2>
+        <p>Everything in the study is open-source under the MIT license, with automated traceability between the raw simulation CSVs and every number in the manuscript.</p>
+      </div>
+
+      <div class="resource-split reveal">
+        <div class="dir-list">
+          <a class="dir-row" href="paper.pdf">
+            <span class="dir-k">IEEE Paper PDF</span>
+            <span class="dir-d">“What a Bundled GNC Upgrade Hides: A Paired Ablation of a Divert-Limited Hit-to-Kill Interceptor”</span>
+            <span class="dir-arr" aria-hidden="true">↗</span>
+          </a>
+
+          <a class="dir-row" href="https://github.com/YehiaGewily/THAAD-Simulation">
+            <span class="dir-k">GitHub Repository</span>
+            <span class="dir-d">Core Python package, pytest verification suite, FastAPI live workstation, and study scripts.</span>
+            <span class="dir-arr" aria-hidden="true">↗</span>
+          </a>
+
+          <a class="dir-row" href="https://doi.org/10.5281/zenodo.24208791">
+            <span class="dir-k">Zenodo Archive</span>
+            <span class="dir-d">Citable v1.1.0 release with committed 1,000-seed Monte Carlo datasets and CITATION.cff metadata.</span>
+            <span class="dir-arr" aria-hidden="true">↗</span>
+          </a>
+        </div>
+
+        <div class="run-box">
+          <h3>Run the live workstation locally</h3>
+          <p>Install the package with workstation extras and launch the real-time FastAPI 3D interface on your machine.</p>
+          <div class="cmd-row">
+            <code id="local-cmd">pip install -e ".[workstation]" &amp;&amp; python -m thaad_sim --serve</code>
+            <button type="button" class="btn btn-secondary btn-sm" id="copy-cmd">Copy</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
 </main>
+
+<footer class="site-footer">
+  <div class="container footer-inner">
+    <span>Yehia Gewily · MIT License · Educational, unclassified simulation with illustrative parameters only. Models no real weapon system.</span>
+    <a href="https://github.com/YehiaGewily/THAAD-Simulation">github.com/YehiaGewily/THAAD-Simulation</a>
+  </div>
+</footer>
+
+<script>
+// Exact paired ablation data from results/ablation_summary.json and results/ablation_summary_exp.json
+const ABLATION_MODES = {
+  const: {
+    colProt: 'Threats stopped (of 845)',
+    kpiNum: '56.8% → 100%',
+    kpiLabel: 'Removing the coast <strong>+g gravity bias</strong> alone rescued all 365 baseline misses and cut median fuel from 435 to 271 m/s.',
+    explain: '<strong>Why it happened:</strong> In the baseline preset, classical PN kept commanding upward <strong>+g</strong> after booster burnout even though gravity cancels between two free-falling bodies. The kill vehicle wasted its steering fuel fighting itself. Tested individually at the 435 m/s budget, the polar radar, 7-state EKF, and drag launch gate added at most <strong>1.2 percentage points</strong>.',
+    rows: [
+      { id: 'C1', name: 'Baseline (KF6 + Vac + PN)',    prot: 56.8,  dv: 435 },
+      { id: 'C2', name: '+ Polar RAE radar',            prot: 56.3,  dv: 435 },
+      { id: 'C3', name: '+ 7-state drag EKF',           prot: 58.0,  dv: 435 },
+      { id: 'C4', name: '+ Drag launch gate',           prot: 57.8,  dv: 435 },
+      { id: 'C5', name: 'Drop +g coast bias',           prot: 100.0, dv: 271, hero: true },
+      { id: 'C6', name: '+ EKF drag feed-forward',      prot: 100.0, dv: 132, post: true },
+      { id: 'C7', name: '+ Drag gate (Cartesian)',      prot: 100.0, dv: 132, post: true },
+      { id: 'C8', name: '+ Optimal ZEM guidance',       prot: 100.0, dv: 130, post: true },
+      { id: 'C9', name: 'Full upgraded stack',          prot: 100.0, dv: 132, post: true },
+    ],
+  },
+  exp: {
+    colProt: 'Threats stopped (of 830)',
+    kpiNum: '−243 m/s saved',
+    kpiLabel: 'In thinning exponential air (H = 7 km), dropping the coast <strong>+g bias</strong> cuts median divert fuel from 390 down to 146 m/s.',
+    explain: '<strong>Why the atmosphere model matters:</strong> Under exponential air density, intercepts occur near <strong>34.5 km</strong> where air is under 1% of sea-level density. Drag becomes too weak to matter before impact, so drag-aware upgrades add little at nominal noise while <strong>radar noise</strong> becomes the dominant budget driver.',
+    rows: [
+      { id: 'C1', name: 'Baseline (KF6 + Vac + PN)',    prot: 100.0, dv: 390 },
+      { id: 'C2', name: '+ Polar RAE radar',            prot: 99.8,  dv: 389 },
+      { id: 'C3', name: '+ 7-state drag EKF',           prot: 99.9,  dv: 382 },
+      { id: 'C4', name: '+ Drag launch gate',           prot: 100.0, dv: 382 },
+      { id: 'C5', name: 'Drop +g coast bias',           prot: 100.0, dv: 146, hero: true },
+      { id: 'C6', name: '+ EKF drag feed-forward',      prot: 99.9,  dv: 130, post: true },
+      { id: 'C7', name: '+ Drag gate (Cartesian)',      prot: 100.0, dv: 130, post: true },
+      { id: 'C8', name: '+ Optimal ZEM guidance',       prot: 100.0, dv: 131, post: true },
+      { id: 'C9', name: 'Full upgraded stack',          prot: 100.0, dv: 131, post: true },
+    ],
+  },
+};
+
+const abRowsEl = document.getElementById('ab-rows');
+const abColProt = document.getElementById('ab-col-prot');
+const abColRight = document.getElementById('ab-col-right');
+const abKpiNum = document.getElementById('ab-kpi-num');
+const abKpiLabel = document.getElementById('ab-kpi-label');
+const abExplain = document.getElementById('ab-explain');
+
+function renderAblation(mode) {
+  const cfg = ABLATION_MODES[mode];
+  abColProt.textContent = mode === 'const' ? 'Threats stopped (of 845)' : 'Median divert fuel (435 m/s budget)';
+  abColRight.textContent = mode === 'const' ? 'Median fuel' : 'Stopped';
+  abKpiNum.textContent = cfg.kpiNum;
+  abKpiLabel.innerHTML = cfg.kpiLabel;
+  abExplain.innerHTML = cfg.explain;
+
+  // Build rows once, then smoothly animate bar widths on mode switch
+  if (!abRowsEl.children.length) {
+    cfg.rows.forEach((r) => {
+      const row = document.createElement('div');
+      row.className = 'ab-row' + (r.hero ? ' c5' : r.post ? ' post' : '');
+      row.innerHTML = `
+        <div class="ab-name"><span class="ab-code">${r.id}</span><span>${r.name}</span></div>
+        <div class="ab-axis"><div class="ab-bar"></div><span class="ab-pct"></span></div>
+        <div class="ab-dv"></div>
+      `;
+      abRowsEl.appendChild(row);
+    });
+  }
+
+  cfg.rows.forEach((r, idx) => {
+    const row = abRowsEl.children[idx];
+    const bar = row.querySelector('.ab-bar');
+    const pct = row.querySelector('.ab-pct');
+    const dv = row.querySelector('.ab-dv');
+    if (mode === 'const') {
+      bar.style.width = `${(r.prot / 100) * 76}%`;
+      pct.textContent = `${r.prot.toFixed(1)}%`;
+      dv.textContent = `${r.dv} m/s`;
+    } else {
+      // In exponential air, protection is ~100% for all configs; visualize the dramatic 390 -> 146 m/s fuel drop directly!
+      bar.style.width = `${(r.dv / 435) * 76}%`;
+      pct.textContent = `${r.dv} m/s`;
+      dv.textContent = `${r.prot.toFixed(1)}%`;
+    }
+  });
+}
+
+document.querySelectorAll('.atm-btn').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.atm-btn').forEach((b) => b.setAttribute('aria-pressed', String(b === btn)));
+    renderAblation(btn.dataset.atm);
+  });
+});
+renderAblation('const');
+
+// Copy local workstation command
+const copyBtn = document.getElementById('copy-cmd');
+copyBtn.addEventListener('click', async () => {
+  try {
+    await navigator.clipboard.writeText(document.getElementById('local-cmd').textContent);
+    copyBtn.textContent = 'Copied';
+    setTimeout(() => { copyBtn.textContent = 'Copy'; }, 1600);
+  } catch {
+    copyBtn.textContent = 'Select text';
+  }
+});
+
+// Mobile navigation drawer
+const menuBtn = document.getElementById('menu-toggle');
+const drawer = document.getElementById('mobile-drawer');
+menuBtn.addEventListener('click', () => {
+  const open = drawer.classList.toggle('open');
+  menuBtn.setAttribute('aria-expanded', String(open));
+});
+drawer.querySelectorAll('a').forEach((a) => {
+  a.addEventListener('click', () => {
+    drawer.classList.remove('open');
+    menuBtn.setAttribute('aria-expanded', 'false');
+  });
+});
+
+// Motivated scroll reveals via IntersectionObserver (zero scroll event listeners)
+if ('IntersectionObserver' in window && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+  const io = new IntersectionObserver((entries) => {
+    entries.forEach((e) => {
+      if (e.isIntersecting) {
+        e.target.classList.add('is-visible');
+        io.unobserve(e.target);
+      }
+    });
+  }, { threshold: 0.01, rootMargin: '0px 0px 40px 0px' });
+  document.querySelectorAll('.reveal').forEach((el) => io.observe(el));
+} else {
+  document.querySelectorAll('.reveal').forEach((el) => el.classList.add('is-visible'));
+}
+</script>
 </body>
 </html>
