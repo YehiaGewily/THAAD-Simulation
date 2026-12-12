@@ -6,6 +6,8 @@
 <title>THAAD-Style Terminal Intercept Simulation · GNC Portfolio</title>
 <meta name="description" content="Interactive 3D Guidance, Navigation and Control (GNC) simulation: 6-state KF vs 7-state drag-estimating EKF, Polar RAE radar, PN/APN/ZEM guidance, and a 1,000-seed paired ablation study.">
 <meta name="color-scheme" content="dark">
+<link rel="preload" href="assets/fonts/Geist-Variable.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/img/workstation_engagement.avif" as="image" type="image/avif" fetchpriority="high">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%230a0b0e'/%3E%3Cpath d='M5 25a15 15 0 0 1 22 0' stroke='%239ba3b3' stroke-width='2' fill='none'/%3E%3Cpath d='M9 25L22 9' stroke='%23f2f4f8' stroke-width='2'/%3E%3Ccircle cx='22' cy='9' r='2.6' fill='%234da8ee'/%3E%3C/svg%3E">
 <style>
   /* Self-hosted Geist + Geist Mono (zero third-party font requests) */
@@ -903,7 +905,11 @@
       </div>
 
       <div class="hero-plate">
-        <img src="assets/workstation_engagement.png" alt="Live 3D terminal intercept workstation showing Seed 13 hit-to-kill at 1.96 m closest approach with optical seeker inset and live telemetry">
+        <picture>
+          <source srcset="assets/img/workstation_engagement.avif" type="image/avif">
+          <source srcset="assets/img/workstation_engagement.webp" type="image/webp">
+          <img src="assets/workstation_engagement.png" width="1600" height="900" fetchpriority="high" decoding="sync" alt="Live 3D terminal intercept workstation showing Seed 13 hit-to-kill at 1.96 m closest approach with optical seeker inset and live telemetry">
+        </picture>
       </div>
     </div>
   </section>
@@ -928,7 +934,11 @@
             <span class="bento-link">Inspect the rescue replay ↗</span>
           </div>
           <div class="bento-thumb">
-            <img src="assets/workstation_engagement.png" alt="Seed 13 EKF7 and Augmented PN intercept trajectory">
+            <picture>
+              <source srcset="assets/img/workstation_engagement.avif" type="image/avif">
+              <source srcset="assets/img/workstation_engagement.webp" type="image/webp">
+              <img src="assets/workstation_engagement.png" width="1600" height="900" loading="lazy" decoding="async" alt="Seed 13 EKF7 and Augmented PN intercept trajectory">
+            </picture>
           </div>
         </a>
 
@@ -1072,7 +1082,11 @@
       </div>
 
       <div class="analysis-plate reveal">
-        <img src="assets/workstation_analysis.png" alt="Live THAAD GNC workstation analysis tab displaying 14 synchronized telemetry plots including Zero-Effort Miss, divert fuel usage, and Kalman filter error bounds">
+        <picture>
+          <source srcset="assets/img/workstation_analysis.avif" type="image/avif">
+          <source srcset="assets/img/workstation_analysis.webp" type="image/webp">
+          <img src="assets/workstation_analysis.png" width="1600" height="900" loading="lazy" decoding="async" alt="Live THAAD GNC workstation analysis tab displaying 14 synchronized telemetry plots including Zero-Effort Miss, divert fuel usage, and Kalman filter error bounds">
+        </picture>
       </div>
 
       <div class="proof-strip reveal">
