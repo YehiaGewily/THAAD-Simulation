@@ -1,0 +1,3 @@
+# Installs thaad_sim (editable) with all extras defined in pyproject.toml:
+# core (numpy, rich, pyyaml) + workstation (fastapi, uvicorn, pydantic) + plot (matplotlib) + dev (pytest).
+-e .[dev,plot,workstation]

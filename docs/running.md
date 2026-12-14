@@ -9,6 +9,7 @@ All simulation modes, CLI runs, Monte Carlo campaigns, and live workstation sess
 Requires **Python 3.10 or newer** (no Node.js is required to run simulations, batches, or the compiled static replays).
 
 ```bash
+pip install -r requirements.txt          # Everything (core + tests + plots + live workstation)
 pip install -e ".[dev]"                  # Core simulator + pytest suite
 pip install -e ".[dev,plot]"             # + matplotlib for scripts/*.py analysis figures
 pip install -e ".[dev,plot,workstation]" # + FastAPI & uvicorn for the live workstation (--serve)
