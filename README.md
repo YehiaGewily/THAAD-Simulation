@@ -82,7 +82,7 @@ In both models the RAE radar and ZEM vs. APN change neither protection nor false
 ## Quick Start
 
 ```bash
-pip install -e ".[dev,plot,workstation]"
+pip install -r requirements.txt                                   # Or: pip install -e ".[dev,plot,workstation]"
 
 python -m thaad_sim --config configs/engineering.yaml --seed 13   # Single run -> offline 3D HTML replay
 python -m thaad_sim --serve                                       # Live FastAPI GNC Workstation
@@ -149,4 +149,10 @@ Analytical point-mass sandbox: flat Earth with constant gravity, constant quadra
 
 ## License & Citation
 
-Released under the [MIT License](LICENSE). If you use this software in research or teaching, please cite it via [CITATION.cff](CITATION.cff) (GitHub's "Cite this repository" button).
+This software is available under the [MIT License](LICENSE).
+
+If you use version 1.1.0 in research or teaching, please cite the archived release.
+
+> Gewily, Y. (2026). *THAAD-Style Terminal Intercept Simulation* (Version 1.1.0) [Computer software]. Zenodo. [https://doi.org/10.5281/zenodo.24311162](https://doi.org/10.5281/zenodo.24311162)
+
+To cite the project as a whole, use the [project DOI](https://doi.org/10.5281/zenodo.24208791) or the metadata in [CITATION.cff](CITATION.cff).
